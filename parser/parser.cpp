@@ -51,11 +51,11 @@ bool Parser::acceptSym(const string& s) {
 }
 
 bool Parser::expectKw(const string& s) {
-    if (!acceptKw(s)) fail("ожидается '" + s + "'");
+    if (!acceptKw(s)) fail("expected '" + s + "'");
     return true;
 }
 bool Parser::expectSym(const string& s) {
-    if (!acceptSym(s)) fail("ожидается '" + s + "'");
+    if (!acceptSym(s)) fail("expected '" + s + "'");
     return true;
 }
 
@@ -74,7 +74,7 @@ void Parser::fail(const string& msg, int line, int col) {
 
 bool Parser::parseName(string& out) {
     if (!check(TokenType::IDENTIFIER))
-        fail("ожидается имя");
+        fail("expected an identifier");
     out = cur_.value;
     advance();
     return true;
@@ -115,7 +115,7 @@ shared_ptr<TypeNode> Parser::parseType() {
     node->kind = TypeNode::ARRAY;
     expectSym("[");
     if (!check(TokenType::INT))
-        fail("ожидается целочисленный размер цепи");
+        fail("expected an integer array size");
     node->size = cur_.value;
     advance();
     expectSym("]");
@@ -183,7 +183,7 @@ shared_ptr<ExprNode> Parser::parseCast() {
     expectSym(")");
     expectKw("в");
     if (!isTypeKeyword() || checkKw("строка"))
-        fail("ожидается скалярный тип преобразования");
+        fail("expected a scalar type for the cast");
     node->typeName = cur_.value;
     advance();
     return node;
@@ -233,7 +233,7 @@ shared_ptr<ExprNode> Parser::parseBaseExpr() {
             if (checkKw("истина") || checkKw("ложь"))
                 node->kind = ExprNode::BOOL;
             else
-                fail("ожидается выражение");
+                fail("expected an expression");
     }
     node->value = cur_.value;
     advance();
@@ -499,7 +499,7 @@ shared_ptr<StmtNode> Parser::parseStmt() {
     if (checkKw("Да исполнится")) return parseCallStmt();
     if (checkKw("Да станет ответом") || checkKw("Да завершится призыв"))
         return parseReturn();
-    fail("ожидается инструкция");
+    fail("expected a statement");
     return nullptr;
 }
 

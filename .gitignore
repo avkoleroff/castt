@@ -1,1 +1,5 @@
 .vs/
+/ast_output.txt
+/translator.sln
+/translator.vcxproj
+/translator.vcxproj.user

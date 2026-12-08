@@ -106,7 +106,7 @@ public:
             if (std::isspace(c)) {
                 if (current->children.find(' ') != current->children.end()) {
                     current = current->children[' '];
-                    while (pos < source.length() && std::isspace(source[pos])) {
+                    while (pos < source.length() && std::isspace(static_cast<unsigned char>(source[pos]))) {
                         pos++;
                     }
                     continue;

@@ -1,8 +1,57 @@
 #include "parser/parser.hpp"
+#include "parser/semancer/semancer.hpp"
 #include <iostream>
 #include <fstream>
+#include <iterator>
+#include <stdexcept>
+
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
 
 using namespace std;
+
+namespace {
+
+void printConsoleLine(const string& message, bool error = false) {
+#ifdef _WIN32
+    HANDLE console = GetStdHandle(error ? STD_ERROR_HANDLE : STD_OUTPUT_HANDLE);
+    DWORD mode;
+    if (GetConsoleMode(console, &mode)) {
+        int size = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS,
+                                       message.c_str(), -1, nullptr, 0);
+        if (size > 0) {
+            wstring text(size, L'\0');
+            MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS,
+                                message.c_str(), -1, text.data(), size);
+            text.pop_back();
+            text += L"\r\n";
+            DWORD written;
+            if (WriteConsoleW(console, text.data(), static_cast<DWORD>(text.size()),
+                              &written, nullptr)) {
+                return;
+            }
+        }
+    }
+#endif
+    (error ? cerr : cout) << message << endl;
+}
+
+enum class Result { Ok, Error, Skipped };
+
+const char* resultText(Result result) {
+    if (result == Result::Ok) return "OK";
+    if (result == Result::Error) return "NO";
+    return "NO (skipped)";
+}
+
+void printResults(Result parser, Result semancer) {
+    printConsoleLine(string("Parser: ") + resultText(parser));
+    printConsoleLine(string("Semancer: ") + resultText(semancer));
+}
+
+} // namespace
 
 // вывод в файл
 void printIndent(ostream& out, int depth) {
@@ -175,24 +224,56 @@ void printProgram(ostream& out, const ProgramNode& p) {
 
 int main() {
     ifstream file("test.txt");
+    if (!file) {
+        printResults(Result::Skipped, Result::Skipped);
+        printConsoleLine("Could not open test.txt", true);
+        return 1;
+    }
     string source((istreambuf_iterator<char>(file)),
                        istreambuf_iterator<char>());
     file.close();
 
-    Parser parser(source);
-    auto program = parser.parseProgram();
-
     ofstream outFile("ast_output.txt");
 
-    if (parser.ok()) {
-        cout << "OK";
-        printProgram(outFile, *program);
-    } else {
-        cerr << "Парсер умер: " << parser.error() << "\n";
-        outFile << "Ошибка парсера: " << parser.error() << "\n";
+    // Полный проход позволяет проверить лексику до запуска парсера.
+    Lexer lexer(source);
+    for (auto token = lexer.nextToken(); token.type != TokenType::END_OF_FILE;
+         token = lexer.nextToken()) {
+        if (token.type == TokenType::UNKNOWN) {
+            string error = "Lexer error: " + to_string(token.line) + ":" +
+                           to_string(token.col) + ": unrecognized token";
+            printResults(Result::Skipped, Result::Skipped);
+            printConsoleLine(error, true);
+            outFile << error << '\n';
+            return 1;
+        }
+    }
+
+    Parser parser(source);
+    auto program = parser.parseProgram();
+    if (!program) {
+        string error = "Parser error: " + parser.error();
+        printResults(Result::Error, Result::Skipped);
+        printConsoleLine(error, true);
+        outFile << error << '\n';
         return 1;
     }
 
-    outFile.close();
+    if (!outFile) {
+        printResults(Result::Ok, Result::Skipped);
+        printConsoleLine("Could not open ast_output.txt for writing", true);
+        return 1;
+    }
+    printProgram(outFile, *program);
+
+    try {
+        checkSemantics(*program);
+    } catch (const std::runtime_error& error) {
+        printResults(Result::Ok, Result::Error);
+        printConsoleLine(string("Semantic error: ") + error.what(), true);
+        return 1;
+    }
+
+    printResults(Result::Ok, Result::Ok);
     return 0;
 }
