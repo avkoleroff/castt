@@ -12,24 +12,19 @@
 
 using namespace std;
 
-namespace {
-
-void printConsoleLine(const string& message, bool error = false) {
+void printConsoleLine(string message, bool error = false) {
 #ifdef _WIN32
     HANDLE console = GetStdHandle(error ? STD_ERROR_HANDLE : STD_OUTPUT_HANDLE);
     DWORD mode;
     if (GetConsoleMode(console, &mode)) {
-        int size = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS,
-                                       message.c_str(), -1, nullptr, 0);
+        int size = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, message.c_str(), -1, nullptr, 0);
         if (size > 0) {
             wstring text(size, L'\0');
-            MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS,
-                                message.c_str(), -1, text.data(), size);
+            MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, message.c_str(), -1, text.data(), size);
             text.pop_back();
             text += L"\r\n";
             DWORD written;
-            if (WriteConsoleW(console, text.data(), static_cast<DWORD>(text.size()),
-                              &written, nullptr)) {
+            if (WriteConsoleW(console, text.data(), static_cast<DWORD>(text.size()), &written, nullptr)) {
                 return;
             }
         }
@@ -51,128 +46,126 @@ void printResults(Result parser, Result semancer) {
     printConsoleLine(string("Semancer: ") + resultText(semancer));
 }
 
-} // namespace
-
-// вывод в файл
 void printIndent(ostream& out, int depth) {
     for (int i = 0; i < depth; ++i) out << "  ";
 }
 
-void printType(ostream& out, const TypeNode& t) {
+void printType(ostream& out, TypeNode& t) {
     if (t.kind == TypeNode::ARRAY) {
         out << "array[" << t.size << "] of ";
         if (t.element) printType(out, *t.element);
         else out << "unknown";
-    } else {
+    }
+    else {
         out << (t.name.empty() ? "unknown" : t.name);
     }
 }
 
-void printExpr(ostream& out, const ExprNode& e, int depth = 0) {
+void printExpr(ostream& out, ExprNode& e, int depth = 0) {
     printIndent(out, depth);
     switch (e.kind) {
-        case ExprNode::INT: out << "int: " << e.value << "\n"; break;
-        case ExprNode::DOUBLE: out << "double: " << e.value << "\n"; break;
-        case ExprNode::CHAR: out << "char: " << e.value << "\n"; break;
-        case ExprNode::STRING: out << "string: " << e.value << "\n"; break;
-        case ExprNode::BOOL: out << "bool: " << e.value << "\n"; break;
-        case ExprNode::NAME: out << "name: " << e.value << "\n"; break;
-        case ExprNode::BINARY:
-            out << "binary: " << e.value << "\n";
-            if (e.left) printExpr(out, *e.left, depth + 1);
-            if (e.right) printExpr(out, *e.right, depth + 1);
-            break;
-        case ExprNode::CALL:
-            out << "call: " << e.value << "\n";
-            for (const auto& arg : e.elems)
-                if (arg) printExpr(out, *arg, depth + 1);
-            break;
-        default:
-            out << "expr: " << e.value << "\n";
+    case ExprNode::INT: out << "int: " << e.value << "\n"; break;
+    case ExprNode::DOUBLE: out << "double: " << e.value << "\n"; break;
+    case ExprNode::CHAR: out << "char: " << e.value << "\n"; break;
+    case ExprNode::STRING: out << "string: " << e.value << "\n"; break;
+    case ExprNode::BOOL: out << "bool: " << e.value << "\n"; break;
+    case ExprNode::NAME: out << "name: " << e.value << "\n"; break;
+    case ExprNode::BINARY:
+        out << "binary: " << e.value << "\n";
+        if (e.left) printExpr(out, *e.left, depth + 1);
+        if (e.right) printExpr(out, *e.right, depth + 1);
+        break;
+    case ExprNode::CALL:
+        out << "call: " << e.value << "\n";
+        for (auto arg : e.elems)
+            if (arg) printExpr(out, *arg, depth + 1);
+        break;
+    default:
+        out << "expr: " << e.value << "\n";
     }
 }
 
-void printStmt(ostream& out, const StmtNode& s, int depth = 0) {
+void printStmt(ostream& out, StmtNode& s, int depth = 0) {
     printIndent(out, depth);
     switch (s.kind) {
-        case StmtNode::VAR_DECL:
-            out << "var_decl: ";
-            if (s.varDecl && s.varDecl->type) printType(out, *s.varDecl->type);
-            out << " " << (s.varDecl ? s.varDecl->name : "") << "\n";
-            break;
-        case StmtNode::IF:
-            out << "if\n";
-            if (s.cond) printExpr(out, *s.cond, depth + 1);
-            for (const auto& st : s.thenBlock) if (st) printStmt(out, *st, depth + 1);
-            for (const auto& st : s.elseBlock) if (st) printStmt(out, *st, depth + 1);
-            break;
-        case StmtNode::WHILE:
-            out << "while\n";
-            if (s.cond) printExpr(out, *s.cond, depth + 1);
-            for (const auto& st : s.thenBlock) if (st) printStmt(out, *st, depth + 1);
-            break;
-        case StmtNode::FOR:
-            out << "for\n";
-            printIndent(out, depth + 1); out << "var: " << s.loopVar << "\n";
-            printIndent(out, depth + 1); out << "from:\n";
-            if (s.from) printExpr(out, *s.from, depth + 2);
-            printIndent(out, depth + 1); out << "to:\n";
-            if (s.to) printExpr(out, *s.to, depth + 2);
-            printIndent(out, depth + 1); out << "step:\n";
-            if (s.step) printExpr(out, *s.step, depth + 2);
-            for (const auto& st : s.thenBlock) if (st) printStmt(out, *st, depth + 1);
-            break;
-        case StmtNode::ASSIGN:
-            out << "assign\n";
-            if (s.assign) {
-                printIndent(out, depth + 1); out << "name: " << s.assign->name << "\n";
-                for (const auto& t : s.assign->targets) {
-                    printIndent(out, depth + 1);
-                    if (t->kind == ExprNode::INDEX) out << "index\n";
-                    else if (t->kind == ExprNode::FIELD) out << "field: " << t->field << "\n";
-                }
-                if (s.assign->value) printExpr(out, *s.assign->value, depth + 1);
+    case StmtNode::VAR_DECL:
+        out << "var_decl: ";
+        if (s.varDecl && s.varDecl->type) printType(out, *s.varDecl->type);
+        out << " " << (s.varDecl ? s.varDecl->name : "") << "\n";
+        break;
+    case StmtNode::IF:
+        out << "if\n";
+        if (s.cond) printExpr(out, *s.cond, depth + 1);
+        for (auto st : s.thenBlock) if (st) printStmt(out, *st, depth + 1);
+        for (auto st : s.elseBlock) if (st) printStmt(out, *st, depth + 1);
+        break;
+    case StmtNode::WHILE:
+        out << "while\n";
+        if (s.cond) printExpr(out, *s.cond, depth + 1);
+        for (auto st : s.thenBlock) if (st) printStmt(out, *st, depth + 1);
+        break;
+    case StmtNode::FOR:
+        out << "for\n";
+        printIndent(out, depth + 1); out << "var: " << s.loopVar << "\n";
+        printIndent(out, depth + 1); out << "from:\n";
+        if (s.from) printExpr(out, *s.from, depth + 2);
+        printIndent(out, depth + 1); out << "to:\n";
+        if (s.to) printExpr(out, *s.to, depth + 2);
+        printIndent(out, depth + 1); out << "step:\n";
+        if (s.step) printExpr(out, *s.step, depth + 2);
+        for (auto st : s.thenBlock) if (st) printStmt(out, *st, depth + 1);
+        break;
+    case StmtNode::ASSIGN:
+        out << "assign\n";
+        if (s.assign) {
+            printIndent(out, depth + 1); out << "name: " << s.assign->name << "\n";
+            for (auto t : s.assign->targets) {
+                printIndent(out, depth + 1);
+                if (t->kind == ExprNode::INDEX) out << "index\n";
+                else if (t->kind == ExprNode::FIELD) out << "field: " << t->field << "\n";
             }
-            break;
-        case StmtNode::INPUT:
-            out << "input\n";
-            for (const auto& t : s.targets) {
-                printIndent(out, depth + 1); out << "target: " << t->name << "\n";
-            }
-            break;
-        case StmtNode::OUTPUT:
-            out << "output\n";
-            for (const auto& a : s.args) {
-                if (a) printExpr(out, *a, depth + 1);
-            }
-            break;
-        case StmtNode::CALL_STMT:
-            out << "call_stmt: " << s.callName << "\n";
-            for (const auto& a : s.args) {
-                if (a) printExpr(out, *a, depth + 1);
-            }
-            break;
-        case StmtNode::RETURN:
-            out << "return\n";
-            if (s.retValue) printExpr(out, *s.retValue, depth + 1);
-            break;
-        case StmtNode::RETURN_VOID:
-            out << "return_void\n";
-            break;
-        case StmtNode::EMPTY:
-            out << "empty\n";
-            break;
-        default:
-            out << "stmt: kind=" << s.kind << "\n";
+            if (s.assign->value) printExpr(out, *s.assign->value, depth + 1);
+        }
+        break;
+    case StmtNode::INPUT:
+        out << "input\n";
+        for (auto t : s.targets) {
+            printIndent(out, depth + 1); out << "target: " << t->name << "\n";
+        }
+        break;
+    case StmtNode::OUTPUT:
+        out << "output\n";
+        for (auto a : s.args) {
+            if (a) printExpr(out, *a, depth + 1);
+        }
+        break;
+    case StmtNode::CALL_STMT:
+        out << "call_stmt: " << s.callName << "\n";
+        for (auto a : s.args) {
+            if (a) printExpr(out, *a, depth + 1);
+        }
+        break;
+    case StmtNode::RETURN:
+        out << "return\n";
+        if (s.retValue) printExpr(out, *s.retValue, depth + 1);
+        break;
+    case StmtNode::RETURN_VOID:
+        out << "return_void\n";
+        break;
+    case StmtNode::EMPTY:
+        out << "empty\n";
+        break;
+    default:
+        out << "stmt: kind=" << s.kind << "\n";
     }
 }
 
-void printProgram(ostream& out, const ProgramNode& p) {
+void printProgram(ostream& out, ProgramNode& p) {
     out << "АСТ\n";
     out << "Структуры:\n";
-    for (const auto& s : p.structs) {
+    for (auto s : p.structs) {
         out << "  Структура: " << s->name << "\n";
-        for (const auto& f : s->fields) {
+        for (auto f : s->fields) {
             out << "    Field [";
             if (f->type) printType(out, *f->type);
             out << "]: ";
@@ -186,7 +179,7 @@ void printProgram(ostream& out, const ProgramNode& p) {
     if (!p.structs.empty()) out << "\n";
 
     out << "Enum'ы:\n";
-    for (const auto& e : p.enums) {
+    for (auto e : p.enums) {
         out << "  enum: " << e->name << " [";
         for (size_t i = 0; i < e->values.size(); ++i) {
             if (i) out << ", ";
@@ -197,7 +190,7 @@ void printProgram(ostream& out, const ProgramNode& p) {
     if (!p.enums.empty()) out << "\n";
 
     out << "Функции:\n";
-    for (const auto& f : p.functions) {
+    for (auto f : p.functions) {
         out << "  Функция: " << f->name << "(";
         for (size_t i = 0; i < f->params.size(); ++i) {
             if (i) out << ", ";
@@ -209,18 +202,16 @@ void printProgram(ostream& out, const ProgramNode& p) {
         else if (f->retTypeWhere) printType(out, *f->retTypeWhere);
         else out << "ничто";
         out << "\n";
-        for (const auto& st : f->body)
+        for (auto st : f->body)
             if (st) printStmt(out, *st, 2);
     }
     if (!p.functions.empty()) out << "\n";
 
     out << "Глобальные statement'ы:\n";
-    for (const auto& st : p.statements)
+    for (auto st : p.statements)
         if (st) printStmt(out, *st, 1);
     out << "EOF\n";
 }
-
-// запуск парсера
 
 int main() {
     ifstream file("test.txt");
@@ -229,19 +220,15 @@ int main() {
         printConsoleLine("Could not open test.txt", true);
         return 1;
     }
-    string source((istreambuf_iterator<char>(file)),
-                       istreambuf_iterator<char>());
+    string source((istreambuf_iterator<char>(file)), istreambuf_iterator<char>());
     file.close();
 
     ofstream outFile("ast_output.txt");
 
-    // Полный проход позволяет проверить лексику до запуска парсера.
     Lexer lexer(source);
-    for (auto token = lexer.nextToken(); token.type != TokenType::END_OF_FILE;
-         token = lexer.nextToken()) {
+    for (auto token = lexer.nextToken(); token.type != TokenType::END_OF_FILE; token = lexer.nextToken()) {
         if (token.type == TokenType::UNKNOWN) {
-            string error = "Lexer error: " + to_string(token.line) + ":" +
-                           to_string(token.col) + ": unrecognized token";
+            string error = "Lexer error: " + to_string(token.line) + ":" + to_string(token.col) + ": unrecognized token";
             printResults(Result::Skipped, Result::Skipped);
             printConsoleLine(error, true);
             outFile << error << '\n';
@@ -259,18 +246,14 @@ int main() {
         return 1;
     }
 
-    if (!outFile) {
-        printResults(Result::Ok, Result::Skipped);
-        printConsoleLine("Could not open ast_output.txt for writing", true);
-        return 1;
-    }
     printProgram(outFile, *program);
 
     try {
-        checkSemantics(*program);
-    } catch (const std::runtime_error& error) {
-        printResults(Result::Ok, Result::Error);
-        printConsoleLine(string("Semantic error: ") + error.what(), true);
+        Check_Sema(*program);
+    }
+    catch (const std::runtime_error& error) {
+        printConsoleLine("Parser: OK");
+        printConsoleLine(string("Semancer error:") + error.what(), true);
         return 1;
     }
 

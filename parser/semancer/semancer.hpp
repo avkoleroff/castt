@@ -2,4 +2,4 @@
 
 struct ProgramNode;
 
-void checkSemantics(ProgramNode& program);
+void Check_Sema(ProgramNode& program);
