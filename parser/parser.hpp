@@ -29,7 +29,7 @@ struct ExprNode {
     string field;
     shared_ptr<ExprNode> index;
     vector<shared_ptr<ExprNode>> elems;
-    string typeName; 
+    string typeName;
     shared_ptr<ExprNode> castExpr;
     int line = 0, col = 0;
 };
@@ -131,7 +131,7 @@ private:
     void advance();
     bool check(TokenType t);
     bool checkKw(const string& v);
-    bool checkSym(const string& v); 
+    bool checkSym(const string& v);
     bool accept(TokenType t);
     bool acceptKw(const string& v);
     bool acceptSym(const string& v);
@@ -139,7 +139,7 @@ private:
     bool expectKw(const string& v);
     void skipNewlines();
 
-bool nextIsTypeStart();
+    bool nextIsTypeStart();
     // имена
     bool parseName(string& out);
 
@@ -183,7 +183,7 @@ bool nextIsTypeStart();
     shared_ptr<StmtNode> parseReturn();
     shared_ptr<StmtNode> parseEmpty();
     vector<shared_ptr<StmtNode>> parseBlock();
-    void parseAssignTarget(AssignNode& a); 
+    void parseAssignTarget(AssignNode& a);
     std::shared_ptr<ExprNode> parseAssignTargetExpr();
 
     // декларации

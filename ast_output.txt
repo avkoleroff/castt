@@ -1,1 +1,22 @@
-Ошибка парсера: 2:50: ожидается цель присваивания (имя)
+АСТ
+Структуры:
+Enum'ы:
+Функции:
+Глобальные statement'ы:
+  var_decl: целое а
+  var_decl: дробное б
+  stmt: kind=11
+  var_decl: целое сс
+  var_decl: целое д
+  var_decl: целое е
+  var_decl: целое ж
+  assign
+    name: б
+    binary: +
+      expr: ++
+      binary: /
+        expr: --
+        binary: +
+          expr: ++
+          expr: ++
+EOF
