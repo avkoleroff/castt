@@ -1,1 +1,26 @@
-Ошибка парсера: 2:50: ожидается цель присваивания (имя)
+АСТ
+Структуры:
+Enum'ы:
+Функции:
+Глобальные statement'ы:
+  assign
+    name: а
+    int: 1
+  assign
+    name: б
+    int: 2
+  stmt: kind=11
+  assign
+    name: б
+    binary: +
+      unary: ++
+        unary: ++
+          name: сс
+      binary: /
+        unary: --
+          name: д
+        binary: +
+          unary: ++
+            name: е
+          name: ж
+EOF

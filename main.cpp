@@ -61,27 +61,64 @@ void printType(ostream& out, TypeNode& t) {
     }
 }
 
-void printExpr(ostream& out, ExprNode& e, int depth = 0) {
+void printExpr(std::ostream& out, const ExprNode& e, int depth = 0) {
     printIndent(out, depth);
     switch (e.kind) {
-    case ExprNode::INT: out << "int: " << e.value << "\n"; break;
-    case ExprNode::DOUBLE: out << "double: " << e.value << "\n"; break;
-    case ExprNode::CHAR: out << "char: " << e.value << "\n"; break;
-    case ExprNode::STRING: out << "string: " << e.value << "\n"; break;
-    case ExprNode::BOOL: out << "bool: " << e.value << "\n"; break;
-    case ExprNode::NAME: out << "name: " << e.value << "\n"; break;
-    case ExprNode::BINARY:
-        out << "binary: " << e.value << "\n";
-        if (e.left) printExpr(out, *e.left, depth + 1);
-        if (e.right) printExpr(out, *e.right, depth + 1);
-        break;
-    case ExprNode::CALL:
-        out << "call: " << e.value << "\n";
-        for (auto arg : e.elems)
-            if (arg) printExpr(out, *arg, depth + 1);
-        break;
-    default:
-        out << "expr: " << e.value << "\n";
+        case ExprNode::INT:    out << "int: "    << e.value << "\n"; break;
+        case ExprNode::DOUBLE: out << "double: " << e.value << "\n"; break;
+        case ExprNode::CHAR:   out << "char: "   << e.value << "\n"; break;
+        case ExprNode::STRING: out << "string: " << e.value << "\n"; break;
+        case ExprNode::BOOL:   out << "bool: "   << e.value << "\n"; break;
+        case ExprNode::NAME:   out << "name: "   << e.value << "\n"; break;
+
+        case ExprNode::BINARY:
+            out << "binary: " << e.value << "\n";
+            if (e.left)  printExpr(out, *e.left,  depth + 1);
+            if (e.right) printExpr(out, *e.right, depth + 1);
+            break;
+
+        case ExprNode::UNARY:
+            out << "unary: " << e.value << "\n";
+            if (e.right)     printExpr(out, *e.right, depth + 1);
+            else if (e.left) printExpr(out, *e.left,  depth + 1);
+            break;
+
+        case ExprNode::INDEX:
+            out << "index\n";
+            if (e.left)  printExpr(out, *e.left,  depth + 1);
+            if (e.index) printExpr(out, *e.index, depth + 1);
+            break;
+
+        case ExprNode::FIELD:
+            out << "field: " << e.field << "\n";
+            if (e.left) printExpr(out, *e.left, depth + 1);
+            break;
+
+        case ExprNode::ARRAY:
+            out << "array[" << e.elems.size() << "]\n";
+            for (const auto& el : e.elems)
+                if (el) printExpr(out, *el, depth + 1);
+            break;
+
+        case ExprNode::STRUCT_CREATE:
+            out << "struct_create: " << e.value << "\n";
+            for (const auto& a : e.elems)
+                if (a) printExpr(out, *a, depth + 1);
+            break;
+
+        case ExprNode::CALL:
+            out << "call: " << e.value << "\n";
+            for (const auto& a : e.elems)
+                if (a) printExpr(out, *a, depth + 1);
+            break;
+
+        case ExprNode::CAST:   
+            out << "cast -> " << (e.typeName.empty() ? "?" : e.typeName) << "\n";
+            if (e.castExpr) printExpr(out, *e.castExpr, depth + 1);
+            break;
+
+        default:
+            out << "expr: <kind=" << static_cast<int>(e.kind) << "> " << e.value << "\n";
     }
 }
 
@@ -214,7 +251,7 @@ void printProgram(ostream& out, ProgramNode& p) {
 }
 
 int main() {
-    ifstream file("test.txt");
+    ifstream file("test2.txt");
     if (!file) {
         printResults(Result::Skipped, Result::Skipped);
         printConsoleLine("Could not open test.txt", true);

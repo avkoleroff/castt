@@ -246,16 +246,16 @@ shared_ptr<ExprNode> Parser::parseExprLevel1() {
     return parsePostfix(parseBaseExpr());
 }
 
-std::shared_ptr<ExprNode> Parser::parseExprLevel2() {
+shared_ptr<ExprNode> Parser::parseExprLevel2() {
     if (checkSym("++") || checkSym("--")) {
         auto node = makeNode<ExprNode>(cur_);
         node->kind  = ExprNode::UNARY;
         node->value = cur_.value;
         advance();
-        node->right = parseAssignTargetExpr(); 
+        node->right = parseExprLevel2();
         return node;
     }
-
+    // унарные -, !, ~
     if (checkSym("-") || checkSym("!") || checkSym("~")) {
         auto node = makeNode<ExprNode>(cur_);
         node->kind  = ExprNode::UNARY;
@@ -522,11 +522,9 @@ shared_ptr<StmtNode> Parser::parseStmt() {
     if (checkKw("Да исполнится")) return parseCallStmt();
     if (checkKw("Да станет ответом") || checkKw("Да завершится призыв"))
         return parseReturn();
-    fail("expected a statement");
-    if (checkKw("Да станет ответом") || checkKw("Да завершится призыв")) return parseReturn();
     if (checkSym("++") || checkSym("--") ||
-    checkKw("воплощение") || checkKw("Исполнение заклинания") ||
-    checkKw("взываю к Преображению с даром")) return parseExprStmt();
+        checkKw("воплощение") || checkKw("Исполнение заклинания") ||
+        checkKw("взываю к Преображению с даром")) return parseExprStmt();
     fail("ожидается инструкция");
     return nullptr;
 }
