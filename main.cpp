@@ -247,16 +247,22 @@ void printProgram(ostream& out, ProgramNode& p) {
     out << "Глобальные statement'ы:\n";
     for (auto st : p.statements)
         if (st) printStmt(out, *st, 1);
+    int st = 0;
+    ++++st;
     out << "EOF\n";
 }
 
 int main() {
     ifstream file("test2.txt");
+<<<<<<< HEAD
     if (!file) {
         printResults(Result::Skipped, Result::Skipped);
         printConsoleLine("Could not open test.txt", true);
         return 1;
     }
+=======
+
+>>>>>>> 8975f2d4d6d29f1126b3fba6bb4b93f76a02c218
     string source((istreambuf_iterator<char>(file)), istreambuf_iterator<char>());
     file.close();
 

@@ -81,12 +81,12 @@ class Semancer {
         return nullptr;
     }
 
-    void declare(string name, Type type, int line, int col) {
+    void Ideclar(string name, Type type, int line, int col) {
         for (auto v : scopes.back())
             if (v.name == name) fail(line, col, "Переменная " + name + " уже объявлена");
         scopes.back().push_back({ name, type });
     }
-
+    
     Type variableType(string name, int line, int col) {
         auto v = findVariable(name);
         if (!v) fail(line, col, "Переменная " + name + " не объявлена");
@@ -290,7 +290,7 @@ class Semancer {
             for (auto v : s.varDecls) {
                 Type t = readType(*v->type);
                 checkValue(t, *v->init);
-                declare(v->name, t, v->line, v->col);
+                Ideclar(v->name, t, v->line, v->col);
             }
             break;
         case StmtNode::ASSIGN:
@@ -319,7 +319,7 @@ class Semancer {
             long long step;
             if (intConstant(*s.step, step) && step == 0) fail(s.line, s.col, "Шаг шествия не может быть нулём");
             scopes.push_back({});
-            declare(s.loopVar, { "целое" }, s.line, s.col);
+            Ideclar(s.loopVar, { "целое" }, s.line, s.col);
             block(s.thenBlock);
             scopes.pop_back();
             break;
@@ -375,7 +375,7 @@ public:
         for (auto f : program.functions) {
             currentFunction = f.get();
             scopes.push_back({});
-            for (auto p : f->params) declare(p->name, readType(*p->type), p->type->line, p->type->col);
+            for (auto p : f->params) Ideclar(p->name, readType(*p->type), p->type->line, p->type->col);
             bool returns = block(f->body);
             if (!f->retVoid && !returns) fail(f->line, f->col, "Заклинание должно возвращаться без ответа: " + f->name);
             scopes.pop_back();

@@ -4,19 +4,19 @@
 using namespace std;
 
 namespace {
-template<class T> shared_ptr<T> makeNode(const Token& t) {
-    auto n = make_shared<T>();
-    n->line = t.line;
-    n->col  = t.col;
-    return n;
-}
+    template<class T> shared_ptr<T> makeNode(const Token& t) {
+        auto n = make_shared<T>();
+        n->line = t.line;
+        n->col = t.col;
+        return n;
+    }
 }
 
 // хендл токенов
 
 Parser::Parser(const string& source) : lexer_(source) {
-    advance(); 
-    advance(); 
+    advance();
+    advance();
 }
 
 void Parser::advance() {
@@ -28,9 +28,9 @@ void Parser::advance() {
 
 // проверки
 
-bool Parser::check(TokenType t)          { return cur_.type == t; }
-bool Parser::checkKw(const string& s)    { return check(TokenType::KEYWORD) && cur_.value == s; }
-bool Parser::checkSym(const string& s)   { return check(TokenType::SYMBOL)  && cur_.value == s; }
+bool Parser::check(TokenType t) { return cur_.type == t; }
+bool Parser::checkKw(const string& s) { return check(TokenType::KEYWORD) && cur_.value == s; }
+bool Parser::checkSym(const string& s) { return check(TokenType::SYMBOL) && cur_.value == s; }
 
 bool Parser::accept(TokenType t) {
     if (!check(t)) return false;
@@ -51,11 +51,11 @@ bool Parser::acceptSym(const string& s) {
 }
 
 bool Parser::expectKw(const string& s) {
-    if (!acceptKw(s)) fail("expected '" + s + "'");
+    if (!acceptKw(s)) fail("ожидается '" + s + "'");
     return true;
 }
 bool Parser::expectSym(const string& s) {
-    if (!acceptSym(s)) fail("expected '" + s + "'");
+    if (!acceptSym(s)) fail("ожидается '" + s + "'");
     return true;
 }
 
@@ -63,8 +63,8 @@ bool Parser::expectSym(const string& s) {
 
 void Parser::fail(const string& msg, int line, int col) {
     if (error_.empty()) {
-        int l = (line  < 0) ? cur_.line : line;
-        int c = (col   < 0) ? cur_.col  : col;
+        int l = (line < 0) ? cur_.line : line;
+        int c = (col < 0) ? cur_.col : col;
         error_ = to_string(l) + ":" + to_string(c) + ": " + msg;
     }
     throw runtime_error(error_);
@@ -74,23 +74,23 @@ void Parser::fail(const string& msg, int line, int col) {
 
 bool Parser::parseName(string& out) {
     if (!check(TokenType::IDENTIFIER))
-        fail("expected an identifier");
+        fail("ожидается имя");
     out = cur_.value;
     advance();
     return true;
 }
 
 bool Parser::isTypeKeyword() {
-    return checkKw("целое")     || checkKw("дробное") ||
-           checkKw("логическое")|| checkKw("символ") ||
-           checkKw("строка");
+    return checkKw("целое") || checkKw("дробное") ||
+        checkKw("логическое") || checkKw("символ") ||
+        checkKw("строка");
 }
 
 bool Parser::nextIsTypeStart() {
     return next_.type == TokenType::KEYWORD &&
-          (next_.value == "цепь"   || next_.value == "целое"   ||
-           next_.value == "дробное"|| next_.value == "логическое" ||
-           next_.value == "символ" || next_.value == "строка");
+        (next_.value == "цепь" || next_.value == "целое" ||
+            next_.value == "дробное" || next_.value == "логическое" ||
+            next_.value == "символ" || next_.value == "строка");
 }
 
 // парсинг массивов
@@ -100,7 +100,8 @@ shared_ptr<TypeNode> Parser::parseTypeElement() {
     if (isTypeKeyword()) {
         node->name = cur_.value;
         advance();
-    } else {
+    }
+    else {
         parseName(node->name);
     }
     return node;
@@ -115,7 +116,7 @@ shared_ptr<TypeNode> Parser::parseType() {
     node->kind = TypeNode::ARRAY;
     expectSym("[");
     if (!check(TokenType::INT))
-        fail("expected an integer array size");
+        fail("ожидается целочисленный размер цепи");
     node->size = cur_.value;
     advance();
     expectSym("]");
@@ -136,15 +137,16 @@ shared_ptr<TypeNode> Parser::parseReturnType() {
 
 shared_ptr<ExprNode> Parser::parsePostfix(shared_ptr<ExprNode> base) {
     while (checkSym("[") ||
-          (cur_.type == TokenType::SYMBOL && cur_.value == "." && next_.type == TokenType::IDENTIFIER)) {
+        (cur_.type == TokenType::SYMBOL && cur_.value == "." && next_.type == TokenType::IDENTIFIER)) {
         auto node = makeNode<ExprNode>(cur_);
         node->left = base;
 
         if (acceptSym("[")) {
-            node->kind  = ExprNode::INDEX;
+            node->kind = ExprNode::INDEX;
             node->index = parseExpression();
             expectSym("]");
-        } else {
+        }
+        else {
             advance();
             node->kind = ExprNode::FIELD;
             parseName(node->field);
@@ -177,13 +179,13 @@ shared_ptr<ExprNode> Parser::parseNameExpr() {
 shared_ptr<ExprNode> Parser::parseCast() {
     auto node = makeNode<ExprNode>(cur_);
     node->kind = ExprNode::CAST;
-    advance(); 
+    advance();
     expectSym("(");
     node->castExpr = parseExpression();
     expectSym(")");
     expectKw("в");
     if (!isTypeKeyword() || checkKw("строка"))
-        fail("expected a scalar type for the cast");
+        fail("ожидается скалярный тип преобразования");
     node->typeName = cur_.value;
     advance();
     return node;
@@ -195,9 +197,9 @@ shared_ptr<ExprNode> Parser::parseBaseExpr() {
     auto node = makeNode<ExprNode>(cur_);
     if (checkKw("взываю к Преображению с даром"))
         return parseCast();
-        
+
     if (checkKw("воплощение") || checkKw("Исполнение заклинания")) {
-        bool isCall = checkKw("Исполнение заклинания"); 
+        bool isCall = checkKw("Исполнение заклинания");
         advance();
         node->kind = isCall ? ExprNode::CALL : ExprNode::STRUCT_CREATE;
         parseName(node->value);
@@ -205,13 +207,13 @@ shared_ptr<ExprNode> Parser::parseBaseExpr() {
         node->elems = parseArgs()->elems;
         return node;
     }
-    
+
     if (acceptSym("(")) {
         auto inner = parseExpression();
         expectSym(")");
         return inner;
     }
-    
+
     if (acceptSym("[")) {
         node->kind = ExprNode::ARRAY;
         do {
@@ -220,20 +222,20 @@ shared_ptr<ExprNode> Parser::parseBaseExpr() {
         expectSym("]");
         return node;
     }
-    
+
     if (check(TokenType::IDENTIFIER))
         return parseNameExpr();
-        
+
     switch (cur_.type) {
-        case TokenType::INT:    node->kind = ExprNode::INT;    break;
-        case TokenType::DOUBLE: node->kind = ExprNode::DOUBLE; break;
-        case TokenType::CHAR:   node->kind = ExprNode::CHAR;   break;
-        case TokenType::STRING: node->kind = ExprNode::STRING; break;
-        default:
-            if (checkKw("истина") || checkKw("ложь"))
-                node->kind = ExprNode::BOOL;
-            else
-                fail("expected an expression");
+    case TokenType::INT:    node->kind = ExprNode::INT;    break;
+    case TokenType::DOUBLE: node->kind = ExprNode::DOUBLE; break;
+    case TokenType::CHAR:   node->kind = ExprNode::CHAR;   break;
+    case TokenType::STRING: node->kind = ExprNode::STRING; break;
+    default:
+        if (checkKw("истина") || checkKw("ложь"))
+            node->kind = ExprNode::BOOL;
+        else
+            fail("ожидается выражение");
     }
     node->value = cur_.value;
     advance();
@@ -249,16 +251,20 @@ shared_ptr<ExprNode> Parser::parseExprLevel1() {
 shared_ptr<ExprNode> Parser::parseExprLevel2() {
     if (checkSym("++") || checkSym("--")) {
         auto node = makeNode<ExprNode>(cur_);
-        node->kind  = ExprNode::UNARY;
+        node->kind = ExprNode::UNARY;
         node->value = cur_.value;
         advance();
+<<<<<<< HEAD
         node->right = parseExprLevel2();
+=======
+        node->right = parseAssignTargetExpr();
+>>>>>>> 8975f2d4d6d29f1126b3fba6bb4b93f76a02c218
         return node;
     }
     // унарные -, !, ~
     if (checkSym("-") || checkSym("!") || checkSym("~")) {
         auto node = makeNode<ExprNode>(cur_);
-        node->kind  = ExprNode::UNARY;
+        node->kind = ExprNode::UNARY;
         node->value = cur_.value;
         advance();
         node->right = parseExprLevel2();
@@ -288,11 +294,11 @@ shared_ptr<ExprNode> Parser::parseBinary(int level) {
         if (!found) break;
 
         auto node = makeNode<ExprNode>(cur_);
-        node->kind  = ExprNode::BINARY;
+        node->kind = ExprNode::BINARY;
         node->value = cur_.value;
         advance();
 
-        node->left  = left;
+        node->left = left;
         node->right = parseBinary(level - 1);
         left = node;
 
@@ -312,7 +318,7 @@ shared_ptr<ExprNode> Parser::parseExpression() {
 
 void Parser::parseAssignTarget(AssignNode& a) {
     a.line = cur_.line;
-    a.col  = cur_.col;
+    a.col = cur_.col;
 
     auto base = parseNameExpr();
     a.name = base->value;
@@ -337,7 +343,7 @@ shared_ptr<ExprNode> Parser::parseAssignTargetExpr() {
 shared_ptr<StmtNode> Parser::parseVarDecl() {
     auto stmt = makeNode<StmtNode>(cur_);
     stmt->kind = StmtNode::VAR_DECL;
-    advance();        
+    advance();
 
     auto type = parseType();
     do {
@@ -357,7 +363,7 @@ shared_ptr<StmtNode> Parser::parseVarDecl() {
 shared_ptr<StmtNode> Parser::parseAssign() {
     auto stmt = makeNode<StmtNode>(cur_);
     stmt->kind = StmtNode::ASSIGN;
-    advance(); 
+    advance();
 
     stmt->assign = make_shared<AssignNode>();
     parseAssignTarget(*stmt->assign);
@@ -371,7 +377,7 @@ shared_ptr<StmtNode> Parser::parseAssign() {
 shared_ptr<StmtNode> Parser::parseInput() {
     auto stmt = makeNode<StmtNode>(cur_);
     stmt->kind = StmtNode::INPUT;
-    advance(); 
+    advance();
     expectSym("(");
     do {
         auto target = make_shared<AssignNode>();
@@ -534,11 +540,11 @@ shared_ptr<StmtNode> Parser::parseStmt() {
 vector<shared_ptr<StmtNode>> Parser::parseBlock() {
     vector<shared_ptr<StmtNode>> block;
     while (!check(TokenType::END_OF_FILE) &&
-           !checkKw("Если же нет") &&
-           !checkKw("Да свершится предначертанное") &&
-           !checkKw("Да замкнётся круг") &&
-           !checkKw("Да завершится шествие") &&
-           !checkKw("Да запечатается заклинание")) {
+        !checkKw("Если же нет") &&
+        !checkKw("Да свершится предначертанное") &&
+        !checkKw("Да замкнётся круг") &&
+        !checkKw("Да завершится шествие") &&
+        !checkKw("Да запечатается заклинание")) {
         block.push_back(parseStmt());
     }
     return block;
@@ -555,7 +561,8 @@ vector<shared_ptr<ParamNode>> Parser::parseParams() {
             if (cur_.type == TokenType::IDENTIFIER && nextIsTypeStart()) {
                 parseName(param->name);
                 param->type = parseType();
-            } else {
+            }
+            else {
                 param->type = parseType();
                 parseName(param->name);
             }
@@ -637,14 +644,17 @@ shared_ptr<ProgramNode> Parser::parseProgram() {
         while (!check(TokenType::END_OF_FILE)) {
             if (checkKw("Наречём новый облик")) {
                 prog->structs.push_back(parseStruct());
-            } else if (checkKw("Наречём перечень")) {
+            }
+            else if (checkKw("Наречём перечень")) {
                 prog->enums.push_back(parseEnum());
-            } else {
+            }
+            else {
                 prog->statements.push_back(parseStmt());
             }
         }
         return prog;
-    } catch (const runtime_error&) {
+    }
+    catch (const runtime_error&) {
         return nullptr;
     }
 }
