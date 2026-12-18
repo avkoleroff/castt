@@ -3,13 +3,13 @@
 Enum'ы:
 Функции:
 Глобальные statement'ы:
-  assign
-    name: а
-    int: 1
-  assign
-    name: б
-    int: 2
+  var_decl: целое а
+  var_decl: дробное б
   stmt: kind=11
+  var_decl: целое сс
+  var_decl: целое д
+  var_decl: целое е
+  var_decl: целое ж
   assign
     name: б
     binary: +
@@ -22,5 +22,6 @@ Enum'ы:
         binary: +
           unary: ++
             name: е
-          name: ж
+          unary: ++
+            name: ж
 EOF
